@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-instrument-sans);
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-cream: #FAF7F2;
+  --color-surface: #FFFFFF;
+  --color-border: #E8E1D4;
+  --color-ink: #1F1B16;
+  --color-muted: #6B6358;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-o3-bg: #EEF2FF;
+  --color-o3-text: #1E3A8A;
+  --color-emsolar-bg: #FEF3C7;
+  --color-emsolar-text: #B45309;
+  --color-onetelecom-bg: #FFEDD5;
+  --color-onetelecom-text: #C2410C;
+
+  --radius-card: 10px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #FAF7F2;
+  color: #1F1B16;
+  font-family: var(--font-instrument-sans), system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-fraunces), Georgia, serif;
+}
+
+input, select, textarea {
+  background-color: #FFFFFF;
+  border-color: #E8E1D4;
+  color: #1F1B16;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid #1F1B16;
+  outline-offset: 1px;
+}
+
+.input {
+  width: 100%;
+  border: 1px solid #E8E1D4;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  background-color: #FFFFFF;
+  color: #1F1B16;
+  transition: border-color 0.15s;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #1F1B16;
+  box-shadow: 0 0 0 2px rgba(31, 27, 22, 0.1);
 }

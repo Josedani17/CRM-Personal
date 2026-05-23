@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Empresa {
+  id                 String      @id @default(cuid())
+  nombre             String
+  cif                String?
+  telefono           String?
+  email              String?
+  direccion          String?
+  web                String?
+  sector             String?
+  tipo               String      @default("empresa")
+  servicios          String      @default("[]")
+  estado             String      @default("prospecto")
+  valorEstimado      Float?
+  proximaAccion      String?
+  fechaProximaAccion String?
+  notas              String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  contactos          Contacto[]
+  actividades        Actividad[]
+}
+
+model Contacto {
+  id          String   @id @default(cuid())
+  empresaId   String
+  empresa     Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  nombre      String
+  cargo       String?
+  telefono    String?
+  email       String?
+  esPrincipal Boolean  @default(false)
+  notas       String?
+  createdAt   DateTime @default(now())
+}
+
+model Actividad {
+  id          String   @id @default(cuid())
+  empresaId   String
+  empresa     Empresa  @relation(fields: [empresaId], references: [id], onDelete: Cascade)
+  tipo        String
+  descripcion String
+  fecha       String
+  createdAt   DateTime @default(now())
+}

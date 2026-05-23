@@ -1,65 +1,151 @@
-import Image from "next/image";
+import Link from 'next/link'
+import { prisma } from '@/lib/prisma'
+import StatusBadge from '@/components/StatusBadge'
+import ServiceBadge from '@/components/ServiceBadge'
+import { AlertCircle, Clock, Building2, ChevronRight } from 'lucide-react'
+import type { EstadoEmpresa, Servicio } from '@/types'
 
-export default function Home() {
+const ACTIVE_ESTADOS: EstadoEmpresa[] = [
+  'prospecto', 'contactado', 'propuesta', 'negociando', 'cliente_activo',
+]
+
+function todayStr() {
+  return new Date().toISOString().split('T')[0]
+}
+
+export default async function DashboardPage() {
+  const today = todayStr()
+
+  const [totalActivas, pendientes] = await Promise.all([
+    prisma.empresa.count({
+      where: { estado: { in: ACTIVE_ESTADOS } },
+    }),
+    prisma.empresa.findMany({
+      where: {
+        fechaProximaAccion: { not: null },
+        estado: { in: ACTIVE_ESTADOS },
+      },
+      orderBy: { fechaProximaAccion: 'asc' },
+    }),
+  ])
+
+  const vencidas = pendientes.filter(
+    (e) => e.fechaProximaAccion! < today,
+  )
+  const paraHoy = pendientes.filter(
+    (e) => e.fechaProximaAccion === today,
+  )
+
+  const urgentes = [
+    ...vencidas.map((e) => ({ ...e, urgencia: 'vencida' as const })),
+    ...paraHoy.map((e) => ({ ...e, urgencia: 'hoy' as const })),
+  ]
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="space-y-8">
+      <div>
+        <h1 className="font-display text-3xl font-semibold text-[#1F1B16]">Dashboard</h1>
+        <p className="text-[#6B6358] text-sm mt-1">
+          {new Date().toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+        </p>
+      </div>
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          label="Clientes activos"
+          value={totalActivas}
+          icon={<Building2 size={20} className="text-[#6B6358]" />}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+        <StatCard
+          label="Acciones vencidas"
+          value={vencidas.length}
+          icon={<AlertCircle size={20} className="text-red-500" />}
+          accent="red"
+        />
+        <StatCard
+          label="Acciones para hoy"
+          value={paraHoy.length}
+          icon={<Clock size={20} className="text-amber-600" />}
+          accent="amber"
+        />
+      </div>
+
+      {/* Pending actions */}
+      {urgentes.length > 0 && (
+        <div>
+          <h2 className="font-display text-xl font-semibold text-[#1F1B16] mb-3">
+            Acciones pendientes
+          </h2>
+          <div className="bg-white border border-[#E8E1D4] rounded-[10px] divide-y divide-[#E8E1D4]">
+            {urgentes.map((e) => (
+              <Link
+                key={e.id}
+                href={`/empresas/${e.id}`}
+                className="flex items-center gap-4 px-5 py-4 hover:bg-[#FAF7F2] transition-colors group"
+              >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-[#1F1B16] truncate">{e.nombre}</span>
+                    <StatusBadge estado={e.estado as EstadoEmpresa} />
+                    {(JSON.parse(e.servicios || '[]') as Servicio[]).map((s) => (
+                      <ServiceBadge key={s} servicio={s} />
+                    ))}
+                  </div>
+                  <p className="text-sm text-[#6B6358] mt-0.5 truncate">{e.proximaAccion}</p>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span
+                    className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                      e.urgencia === 'vencida'
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    {e.urgencia === 'vencida'
+                      ? `Vencida ${formatDate(e.fechaProximaAccion!)}`
+                      : 'Hoy'}
+                  </span>
+                  <ChevronRight size={16} className="text-[#6B6358] group-hover:text-[#1F1B16] transition-colors" />
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      )}
+
+      {urgentes.length === 0 && (
+        <div className="bg-white border border-[#E8E1D4] rounded-[10px] px-6 py-12 text-center">
+          <p className="text-[#6B6358]">No hay acciones pendientes para hoy. ¡Todo al día!</p>
         </div>
-      </main>
+      )}
     </div>
-  );
+  )
+}
+
+function StatCard({
+  label,
+  value,
+  icon,
+  accent,
+}: {
+  label: string
+  value: number
+  icon: React.ReactNode
+  accent?: 'red' | 'amber'
+}) {
+  return (
+    <div className="bg-white border border-[#E8E1D4] rounded-[10px] px-5 py-4 flex items-center gap-4">
+      <div className="shrink-0">{icon}</div>
+      <div>
+        <p className="text-2xl font-semibold text-[#1F1B16]">{value}</p>
+        <p className="text-sm text-[#6B6358]">{label}</p>
+      </div>
+    </div>
+  )
+}
+
+function formatDate(dateStr: string) {
+  const [y, m, d] = dateStr.split('-')
+  return `${d}/${m}/${y}`
 }
